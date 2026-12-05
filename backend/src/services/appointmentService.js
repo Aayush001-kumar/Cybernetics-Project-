@@ -5,6 +5,7 @@ const { assertValidTransition, assertActorCanTransition } = require('../models/a
 const doctorRepo = require('../repositories/doctorRepository');
 const appointmentRepo = require('../repositories/appointmentRepository');
 const { recordAudit } = require('../repositories/auditRepository');
+const notificationService = require('../services/notificationService');
 
 async function bookAppointment(actor, input, ip = '', deps = {}) {
   const doctor = await (deps.getDoctorById || doctorRepo.getDoctorById)(input.doctorId);
@@ -63,6 +64,20 @@ async function bookAppointment(actor, input, ip = '', deps = {}) {
       metadata: { doctorId: doctor.doctorId, slotStartUtc: input.slotStartUtc },
       ip,
     });
+
+    await (deps.notifyUser || notificationService.notifyUser)({
+      userId: doctor.userId || doctor.doctorId,
+      toEmail: doctor.email,
+      type: 'APPOINTMENT_BOOKED',
+      title: 'New Appointment Request',
+      message: `${appointment.patientName} requested an appointment on ${appointment.slotStartUtc}.`,
+      relatedId: appointmentId,
+      wsPayload: {
+        type: 'APPOINTMENT_CREATED',
+        appointmentId,
+        status: appointment.status,
+      },
+    }).catch(() => {});
   }
 
   return result;
@@ -128,6 +143,20 @@ async function updateAppointmentStatus(actor, appointmentId, input, ip = '', dep
   if (deps.onStatusChanged) {
     await deps.onStatusChanged(updated).catch(() => {});
   }
+
+  await (deps.notifyUser || notificationService.notifyUser)({
+    userId: updated.patientId,
+    toEmail: updated.patientEmail,
+    type: 'APPOINTMENT_UPDATED',
+    title: `Appointment ${updated.status}`,
+    message: `Your appointment with ${updated.doctorName || 'Doctor'} is now ${updated.status}.`,
+    relatedId: appointmentId,
+    wsPayload: {
+      type: 'APPOINTMENT_UPDATED',
+      appointmentId,
+      status: updated.status,
+    },
+  }).catch(() => {});
 
   return updated;
 }
