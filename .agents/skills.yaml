@@ -1,0 +1,19 @@
+skills:
+  - name: aws-serverless-backend
+    scope: backend
+    stack: Node.js 20, AWS Lambda, API Gateway REST + WebSocket, DynamoDB single-table, S3 pre-signed URLs, Cognito USER_AUTH EMAIL_OTP, SES
+    testing: Jest, aws-sdk-client-mock, supertest/event-fixtures
+  - name: aws-sam-iac
+    scope: infra
+    stack: AWS SAM JSON (infra/sam_template_prod.json), IAM least-privilege policies, CloudWatch Logs
+  - name: nextjs-app-router-web
+    scope: frontend-web
+    stack: Next.js App Router, Tailwind CSS, Cognito SDK, Razorpay Checkout, WebSocket client
+    targets: Lighthouse > 85, responsive UI, AWS Amplify Hosting
+  - name: expo-offline-mobile
+    scope: frontend-mobile
+    stack: React Native (Expo), Expo Router / React Navigation, expo-secure-store, AsyncStorage/expo-sqlite, NetInfo
+    targets: Single Android APK, offline read cache + pending sync queue
+  - name: security-qa
+    scope: tests
+    focus: RBAC enforcement, Zod validation, XSS/injection rejection, rate limiting, Razorpay HMAC & webhook idempotency

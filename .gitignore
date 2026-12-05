@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+
+# Build & Framework Outputs
+.next/
+out/
+dist/
+build/
+coverage/
+.nyc_output/
+.aws-sam/
+samconfig.toml
+
+# Expo / React Native
+.expo/
+.expo-shared/
+frontend-mobile/android/
+frontend-mobile/ios/
+*.apk
+*.aab
+*.ipa
+
+# Logs & OS
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Local prompt / IDE
+Agent.md
+.vscode/
+.idea/
