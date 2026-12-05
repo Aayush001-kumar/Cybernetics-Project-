@@ -165,18 +165,8 @@
           }
         },
         "Schema": [
-          {
-            "Name": "email",
-            "AttributeDataType": "String",
-            "Required": true,
-            "Mutable": true
-          },
-          {
-            "Name": "name",
-            "AttributeDataType": "String",
-            "Required": false,
-            "Mutable": true
-          }
+          { "Name": "email", "AttributeDataType": "String", "Required": true, "Mutable": true },
+          { "Name": "name", "AttributeDataType": "String", "Required": false, "Mutable": true }
         ]
       }
     },
@@ -198,7 +188,6 @@
       "Type": "AWS::Cognito::UserPoolGroup",
       "Properties": {
         "GroupName": "patient",
-        "Description": "Patients booking appointments and viewing reports",
         "UserPoolId": { "Ref": "CareLinkUserPool" },
         "Precedence": 10
       }
@@ -207,7 +196,6 @@
       "Type": "AWS::Cognito::UserPoolGroup",
       "Properties": {
         "GroupName": "doctor",
-        "Description": "Verified doctors managing schedules and prescriptions",
         "UserPoolId": { "Ref": "CareLinkUserPool" },
         "Precedence": 5
       }
@@ -216,7 +204,6 @@
       "Type": "AWS::Cognito::UserPoolGroup",
       "Properties": {
         "GroupName": "admin",
-        "Description": "System administrators",
         "UserPoolId": { "Ref": "CareLinkUserPool" },
         "Precedence": 1
       }
@@ -257,52 +244,775 @@
         "AutoDeploy": true
       }
     },
+
     "HealthFunction": {
       "Type": "AWS::Serverless::Function",
       "Metadata": {
         "BuildMethod": "esbuild",
-        "BuildProperties": {
-          "Minify": true,
-          "Target": "es2022",
-          "Sourcemap": false,
-          "EntryPoints": ["src/handlers/health.js"]
-        }
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/health.js"] }
       },
       "Properties": {
         "CodeUri": "../backend/",
         "Handler": "health.handler",
         "Events": {
-          "HealthGet": {
-            "Type": "Api",
-            "Properties": {
-              "RestApiId": { "Ref": "CareLinkRestApi" },
-              "Path": "/health",
-              "Method": "get"
-            }
-          }
+          "HealthGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/health", "Method": "get" } }
         }
       }
     },
-    "HealthLogGroup": {
-      "Type": "AWS::Logs::LogGroup",
+    "AuthRegisterFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/auth.js"] }
+      },
       "Properties": {
-        "LogGroupName": { "Fn::Sub": "/aws/lambda/${HealthFunction}" },
-        "RetentionInDays": 14
+        "CodeUri": "../backend/",
+        "Handler": "auth.registerHandler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }
+        ],
+        "Events": {
+          "RegisterPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/auth/register", "Method": "post" } }
+        }
+      }
+    },
+    "AuthConfirmFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/auth.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "auth.confirmSignUpHandler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } },
+          {
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": ["cognito-idp:AdminAddUserToGroup"],
+                "Resource": { "Fn::GetAtt": ["CareLinkUserPool", "Arn"] }
+              }
+            ]
+          }
+        ],
+        "Events": {
+          "ConfirmPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/auth/confirm", "Method": "post" } }
+        }
+      }
+    },
+    "AuthLoginInitiateFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/auth.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "auth.loginInitiateHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "LoginInitPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/auth/login/initiate", "Method": "post" } }
+        }
+      }
+    },
+    "AuthLoginVerifyFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/auth.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "auth.loginVerifyHandler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } },
+          {
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": ["cognito-idp:AdminGetUser"],
+                "Resource": { "Fn::GetAtt": ["CareLinkUserPool", "Arn"] }
+              }
+            ]
+          }
+        ],
+        "Events": {
+          "LoginVerifyPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/auth/login/verify", "Method": "post" } }
+        }
+      }
+    },
+    "AuthRefreshFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/auth.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "auth.refreshHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "RefreshPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/auth/refresh", "Method": "post" } }
+        }
+      }
+    },
+    "AuthMeFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/auth.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "auth.meHandler",
+        "Policies": [{ "DynamoDBReadPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "MeGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/auth/me", "Method": "get" } }
+        }
+      }
+    },
+    "AuthProfileUpdateFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/auth.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "auth.updateProfileHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "ProfilePut": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/auth/profile", "Method": "put" } }
+        }
+      }
+    },
+
+    "DoctorsListFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/doctors.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "doctors.listDoctorsHandler",
+        "Policies": [{ "DynamoDBReadPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "DoctorsListGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/doctors", "Method": "get" } }
+        }
+      }
+    },
+    "DoctorsGetFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/doctors.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "doctors.getDoctorHandler",
+        "Policies": [{ "DynamoDBReadPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "DoctorGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/doctors/{doctorId}", "Method": "get" } }
+        }
+      }
+    },
+    "DoctorsCreateFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/doctors.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "doctors.createDoctorHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "DoctorCreatePost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/doctors", "Method": "post" } }
+        }
+      }
+    },
+    "DoctorsUpdateFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/doctors.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "doctors.updateDoctorHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "DoctorUpdatePut": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/doctors/{doctorId}", "Method": "put" } }
+        }
+      }
+    },
+    "DoctorsAvailabilityFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/doctors.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "doctors.setAvailabilityHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "AvailabilityPut": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/doctors/{doctorId}/availability", "Method": "put" } }
+        }
+      }
+    },
+
+    "AppointmentsCreateFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/appointments.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "appointments.createAppointmentHandler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } },
+          { "SESCrudPolicy": { "IdentityName": "*" } },
+          {
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": ["execute-api:ManageConnections"],
+                "Resource": { "Fn::Sub": "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CareLinkWebSocketApi}/*" }
+              }
+            ]
+          }
+        ],
+        "Events": {
+          "ApptCreatePost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/appointments", "Method": "post" } }
+        }
+      }
+    },
+    "AppointmentsListFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/appointments.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "appointments.listAppointmentsHandler",
+        "Policies": [{ "DynamoDBReadPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "ApptsListGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/appointments", "Method": "get" } }
+        }
+      }
+    },
+    "AppointmentsGetFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/appointments.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "appointments.getAppointmentHandler",
+        "Policies": [{ "DynamoDBReadPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "ApptGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/appointments/{appointmentId}", "Method": "get" } }
+        }
+      }
+    },
+    "AppointmentsStatusFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/appointments.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "appointments.updateAppointmentStatusHandler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } },
+          { "SESCrudPolicy": { "IdentityName": "*" } },
+          {
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": ["execute-api:ManageConnections"],
+                "Resource": { "Fn::Sub": "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CareLinkWebSocketApi}/*" }
+              }
+            ]
+          }
+        ],
+        "Events": {
+          "ApptStatusPatch": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/appointments/{appointmentId}/status", "Method": "patch" } }
+        }
+      }
+    },
+
+    "ReportsUploadUrlFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/reports.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "reports.createUploadUrlHandler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } },
+          { "S3WritePolicy": { "BucketName": { "Ref": "CareLinkReportsBucket" } } }
+        ],
+        "Events": {
+          "ReportUploadPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/reports/upload-url", "Method": "post" } }
+        }
+      }
+    },
+    "ReportsConfirmFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/reports.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "reports.confirmUploadHandler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } },
+          { "S3ReadPolicy": { "BucketName": { "Ref": "CareLinkReportsBucket" } } }
+        ],
+        "Events": {
+          "ReportConfirmPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/reports/{reportId}/confirm", "Method": "post" } }
+        }
+      }
+    },
+    "ReportsDownloadUrlFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/reports.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "reports.getDownloadUrlHandler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } },
+          { "S3ReadPolicy": { "BucketName": { "Ref": "CareLinkReportsBucket" } } }
+        ],
+        "Events": {
+          "ReportDownloadGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/reports/{reportId}/download-url", "Method": "get" } }
+        }
+      }
+    },
+    "ReportsListFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/reports.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "reports.listReportsHandler",
+        "Policies": [{ "DynamoDBReadPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "ReportsListGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/reports", "Method": "get" } }
+        }
+      }
+    },
+
+    "PrescriptionsCreateFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/prescriptions.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "prescriptions.createPrescriptionHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "PrescCreatePost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/prescriptions", "Method": "post" } }
+        }
+      }
+    },
+    "PrescriptionsUpdateFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/prescriptions.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "prescriptions.updatePrescriptionHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "PrescUpdatePut": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/prescriptions/{prescriptionId}", "Method": "put" } }
+        }
+      }
+    },
+    "PrescriptionsListFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/prescriptions.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "prescriptions.listPrescriptionsHandler",
+        "Policies": [{ "DynamoDBReadPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "PrescListGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/prescriptions", "Method": "get" } }
+        }
+      }
+    },
+
+    "PaymentsOrderFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/payments.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "payments.createOrderHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "PayOrderPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/payments/order", "Method": "post" } }
+        }
+      }
+    },
+    "PaymentsVerifyFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/payments.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "payments.verifyPaymentHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "PayVerifyPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/payments/verify", "Method": "post" } }
+        }
+      }
+    },
+    "PaymentsFailureFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/payments.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "payments.recordFailureHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "PayFailPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/payments/failure", "Method": "post" } }
+        }
+      }
+    },
+    "PaymentsWebhookFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/payments.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "payments.webhookHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "PayWebhookPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/payments/webhook", "Method": "post" } }
+        }
+      }
+    },
+    "PaymentsRefundFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/payments.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "payments.refundHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "PayRefundPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/payments/{paymentId}/refund", "Method": "post" } }
+        }
+      }
+    },
+    "PaymentsListFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/payments.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "payments.listPaymentsHandler",
+        "Policies": [{ "DynamoDBReadPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "PayListGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/payments", "Method": "get" } }
+        }
+      }
+    },
+
+    "NotificationsListFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/notifications.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "notifications.listNotificationsHandler",
+        "Policies": [{ "DynamoDBReadPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "NotifsGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/notifications", "Method": "get" } }
+        }
+      }
+    },
+    "NotificationsReadFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/notifications.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "notifications.markReadHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "NotifReadPost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/notifications/{notificationId}/read", "Method": "post" } }
+        }
+      }
+    },
+
+    "AdminUsersFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/admin.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "admin.listUsersHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "AdmUsersGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/admin/users", "Method": "get" } }
+        }
+      }
+    },
+    "AdminAssignRoleFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/admin.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "admin.assignRoleHandler",
+        "Policies": [
+          { "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } },
+          {
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": ["cognito-idp:AdminAddUserToGroup"],
+                "Resource": { "Fn::GetAtt": ["CareLinkUserPool", "Arn"] }
+              }
+            ]
+          }
+        ],
+        "Events": {
+          "AdmRolePost": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/admin/users/{userId}/role", "Method": "post" } }
+        }
+      }
+    },
+    "AdminAuditLogsFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/admin.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "admin.listAuditLogsHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "AdmAuditGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/admin/audit-logs", "Method": "get" } }
+        }
+      }
+    },
+    "AdminAppointmentsFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/admin.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "admin.listAppointmentsAdminHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "AdmApptsGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/admin/appointments", "Method": "get" } }
+        }
+      }
+    },
+    "AdminPaymentsFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/admin.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "admin.listPaymentsAdminHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "AdmPaysGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/admin/payments", "Method": "get" } }
+        }
+      }
+    },
+    "AdminAnalyticsFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/admin.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "admin.getAnalyticsHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }],
+        "Events": {
+          "AdmAnalyticsGet": { "Type": "Api", "Properties": { "RestApiId": { "Ref": "CareLinkRestApi" }, "Path": "/admin/analytics", "Method": "get" } }
+        }
+      }
+    },
+
+    "WsConnectFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/websocket.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "websocket.connectHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }]
+      }
+    },
+    "WsDisconnectFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/websocket.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "websocket.disconnectHandler",
+        "Policies": [{ "DynamoDBCrudPolicy": { "TableName": { "Ref": "CareLinkTable" } } }]
+      }
+    },
+    "WsDefaultFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": { "Minify": true, "Target": "es2022", "EntryPoints": ["src/handlers/websocket.js"] }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "websocket.defaultHandler"
+      }
+    },
+    "WsConnectIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": { "Ref": "CareLinkWebSocketApi" },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::Sub": "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsConnectFunction.Arn}/invocations"
+        }
+      }
+    },
+    "WsDisconnectIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": { "Ref": "CareLinkWebSocketApi" },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::Sub": "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsDisconnectFunction.Arn}/invocations"
+        }
+      }
+    },
+    "WsDefaultIntegration": {
+      "Type": "AWS::ApiGatewayV2::Integration",
+      "Properties": {
+        "ApiId": { "Ref": "CareLinkWebSocketApi" },
+        "IntegrationType": "AWS_PROXY",
+        "IntegrationUri": {
+          "Fn::Sub": "arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${WsDefaultFunction.Arn}/invocations"
+        }
+      }
+    },
+    "WsConnectRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": { "Ref": "CareLinkWebSocketApi" },
+        "RouteKey": "$connect",
+        "Target": { "Fn::Sub": "integrations/${WsConnectIntegration}" }
+      }
+    },
+    "WsDisconnectRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": { "Ref": "CareLinkWebSocketApi" },
+        "RouteKey": "$disconnect",
+        "Target": { "Fn::Sub": "integrations/${WsDisconnectIntegration}" }
+      }
+    },
+    "WsDefaultRoute": {
+      "Type": "AWS::ApiGatewayV2::Route",
+      "Properties": {
+        "ApiId": { "Ref": "CareLinkWebSocketApi" },
+        "RouteKey": "$default",
+        "Target": { "Fn::Sub": "integrations/${WsDefaultIntegration}" }
+      }
+    },
+    "WsConnectPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": { "Ref": "WsConnectFunction" },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": { "Fn::Sub": "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CareLinkWebSocketApi}/*" }
+      }
+    },
+    "WsDisconnectPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": { "Ref": "WsDisconnectFunction" },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": { "Fn::Sub": "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CareLinkWebSocketApi}/*" }
+      }
+    },
+    "WsDefaultPermission": {
+      "Type": "AWS::Lambda::Permission",
+      "Properties": {
+        "Action": "lambda:InvokeFunction",
+        "FunctionName": { "Ref": "WsDefaultFunction" },
+        "Principal": "apigateway.amazonaws.com",
+        "SourceArn": { "Fn::Sub": "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CareLinkWebSocketApi}/*" }
       }
     }
   },
   "Outputs": {
     "RestApiUrl": {
-      "Description": "Base HTTPS URL for REST API",
-      "Value": {
-        "Fn::Sub": "https://${CareLinkRestApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
-      }
+      "Value": { "Fn::Sub": "https://${CareLinkRestApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}" }
     },
     "WebSocketUrl": {
-      "Description": "WebSocket WSS URL for real-time updates",
-      "Value": {
-        "Fn::Sub": "wss://${CareLinkWebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
-      }
+      "Value": { "Fn::Sub": "wss://${CareLinkWebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}" }
     },
     "DynamoDBTableName": {
       "Value": { "Ref": "CareLinkTable" }
