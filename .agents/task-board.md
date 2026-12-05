@@ -11,11 +11,11 @@ States: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `IMPLEMENTED` | `TESTED` | `
 | P1-3 | P1 | `frontend-mobile` Expo foundation + `.env.example` | COMMITTED | pending |
 | P2-1 | P2 | SAM template `infra/sam_template_prod.json` (DDB, S3, Cognito, REST/WS API, IAM) | COMMITTED | pending |
 | P2-2 | P2 | First skeleton deploy to AWS (Gate: `AUTHORIZE DEPLOY`) | BLOCKED | — |
-| P3-1 | P3 | Backend Auth (`USER_AUTH` Email OTP, signup/confirm, JWT + RBAC middleware) | TESTED | pending |
+| P3-1 | P3 | Backend Auth (`USER_AUTH` Email OTP, signup/confirm, JWT + RBAC middleware) | COMMITTED | 9038664 |
 | P3-2 | P3 | Web Auth UI (Email OTP login, signup, verify, role routing) | NOT_STARTED | — |
 | P3-3 | P3 | Mobile Auth UI (`expo-secure-store` + Email OTP) | NOT_STARTED | — |
-| P4-1 | P4 | Doctors, PatientProfile & Availability backend + pagination/search/filter | NOT_STARTED | — |
-| P4-2 | P4 | Seed script (`scripts/seed.js`) >= 1000 records | NOT_STARTED | — |
+| P4-1 | P4 | Doctors, PatientProfile & Availability backend + pagination/search/filter | COMMITTED | pending |
+| P4-2 | P4 | Seed script (`scripts/seed.js`) >= 1000 records | COMMITTED | pending |
 | P4-3 | P4 | Web & Mobile Doctor directory + availability UI | NOT_STARTED | — |
 | P5-1 | P5 | Appointments backend (booking lock, state machine, audit log) | NOT_STARTED | — |
 | P5-2 | P5 | Web & Mobile Appointment booking + management UI | NOT_STARTED | — |
