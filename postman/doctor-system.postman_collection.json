@@ -1,0 +1,241 @@
+{
+  "info": {
+    "name": "CareLink - Doctor Appointment & Report System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Complete REST API collection for CareLink AWS Serverless backend."
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "https://your-api-id.execute-api.ap-south-1.amazonaws.com/prod" },
+    { "key": "token", "value": "" },
+    { "key": "doctorId", "value": "" },
+    { "key": "appointmentId", "value": "" },
+    { "key": "reportId", "value": "" },
+    { "key": "paymentId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth (Cognito Email OTP)",
+      "item": [
+        {
+          "name": "POST /auth/register",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"patient@example.com\",\n  \"password\": \"Password1\"\n}" },
+            "url": "{{baseUrl}}/auth/register"
+          }
+        },
+        {
+          "name": "POST /auth/confirm",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"patient@example.com\",\n  \"code\": \"123456\"\n}" },
+            "url": "{{baseUrl}}/auth/confirm"
+          }
+        },
+        {
+          "name": "POST /auth/login/initiate",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"patient@example.com\"\n}" },
+            "url": "{{baseUrl}}/auth/login/initiate"
+          }
+        },
+        {
+          "name": "POST /auth/login/verify",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"patient@example.com\",\n  \"session\": \"<session-from-initiate>\",\n  \"code\": \"123456\"\n}" },
+            "url": "{{baseUrl}}/auth/login/verify"
+          }
+        },
+        {
+          "name": "GET /auth/me",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Doctors",
+      "item": [
+        {
+          "name": "GET /doctors (search & specialty filter)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/doctors?limit=20&specialty=Cardiology"
+          }
+        },
+        {
+          "name": "GET /doctors/:doctorId",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/doctors/{{doctorId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appointments",
+      "item": [
+        {
+          "name": "POST /appointments",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"doctorId\": \"{{doctorId}}\",\n  \"slotStartUtc\": \"2026-12-10T09:00:00.000Z\",\n  \"reason\": \"Routine checkup\"\n}" },
+            "url": "{{baseUrl}}/appointments"
+          }
+        },
+        {
+          "name": "GET /appointments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/appointments?limit=20"
+          }
+        },
+        {
+          "name": "PATCH /appointments/:appointmentId/status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"CONFIRMED\"\n}" },
+            "url": "{{baseUrl}}/appointments/{{appointmentId}}/status"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reports & Prescriptions",
+      "item": [
+        {
+          "name": "POST /reports/upload-url",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"appointmentId\": \"{{appointmentId}}\",\n  \"fileName\": \"lab-report.pdf\",\n  \"contentType\": \"application/pdf\",\n  \"sizeBytes\": 120000\n}" },
+            "url": "{{baseUrl}}/reports/upload-url"
+          }
+        },
+        {
+          "name": "POST /reports/:reportId/confirm",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/{{reportId}}/confirm"
+          }
+        },
+        {
+          "name": "GET /reports/:reportId/download-url",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/{{reportId}}/download-url"
+          }
+        },
+        {
+          "name": "POST /prescriptions",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"appointmentId\": \"{{appointmentId}}\",\n  \"diagnosis\": \"Viral fever\",\n  \"medications\": [{ \"name\": \"Paracetamol\", \"dosage\": \"500mg\", \"frequency\": \"BID\", \"duration\": \"3 days\" }],\n  \"publish\": true\n}" },
+            "url": "{{baseUrl}}/prescriptions"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payments (Razorpay TEST)",
+      "item": [
+        {
+          "name": "POST /payments/order",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"appointmentId\": \"{{appointmentId}}\"\n}" },
+            "url": "{{baseUrl}}/payments/order"
+          }
+        },
+        {
+          "name": "POST /payments/verify",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"razorpay_order_id\": \"order_xxx\",\n  \"razorpay_payment_id\": \"pay_xxx\",\n  \"razorpay_signature\": \"hmac_hex\"\n}" },
+            "url": "{{baseUrl}}/payments/verify"
+          }
+        },
+        {
+          "name": "POST /payments/:paymentId/refund (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Doctor cancelled\"\n}" },
+            "url": "{{baseUrl}}/payments/{{paymentId}}/refund"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "GET /admin/analytics",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/analytics"
+          }
+        },
+        {
+          "name": "GET /admin/audit-logs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/admin/audit-logs?limit=20"
+          }
+        }
+      ]
+    }
+  ]
+}
