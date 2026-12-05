@@ -19,8 +19,8 @@ States: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `IMPLEMENTED` | `TESTED` | `
 | P4-3 | P4 | Web & Mobile Doctor directory + availability UI | NOT_STARTED | — |
 | P5-1 | P5 | Appointments backend (booking lock, state machine, audit log) | COMMITTED | pending |
 | P5-2 | P5 | Web & Mobile Appointment booking + management UI | NOT_STARTED | — |
-| P6-1 | P6 | Reports backend (pre-signed PUT, HEAD confirm, authorized GET) | NOT_STARTED | — |
-| P6-2 | P6 | Prescriptions backend (draft/publish, patient view) | NOT_STARTED | — |
+| P6-1 | P6 | Reports backend (pre-signed PUT, HEAD confirm, authorized GET) | COMMITTED | pending |
+| P6-2 | P6 | Prescriptions backend (draft/publish, patient view) | COMMITTED | pending |
 | P6-3 | P6 | Web & Mobile Reports upload/download + Prescriptions UI | NOT_STARTED | — |
 | P7-1 | P7 | Razorpay TEST backend (order, HMAC verify, webhook idempotency, refund) | NOT_STARTED | — |
 | P7-2 | P7 | Web & Mobile Razorpay payment UI (success/failure/refund) | NOT_STARTED | — |
