@@ -1,7 +1,7 @@
 # CareLink — Test Status
 
-- **Last Run**: 2026-12-05 (P4-1/P4-2 doctors & seed)
-- **Backend Unit Coverage**: 92.19% Stmts | 80.40% Branch | 90.32% Funcs | 92.54% Lines (36/36 passed, 5 suites)
+- **Last Run**: 2026-12-05 (P5-1 appointments)
+- **Backend Unit Coverage**: 85.20% Stmts | 74.62% Branch | 83.47% Funcs | 85.29% Lines (43/43 passed, 6 suites)
 - **Backend Lint**: Passed (`eslint src tests`, 0 errors)
 - **Seed Script Dry-Run**: Passed (`{"totalItems":1400,"dryRun":true}`)
 - **Frontend Web Build**: Passed (`next build`)

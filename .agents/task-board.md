@@ -17,7 +17,7 @@ States: `NOT_STARTED` | `IN_PROGRESS` | `BLOCKED` | `IMPLEMENTED` | `TESTED` | `
 | P4-1 | P4 | Doctors, PatientProfile & Availability backend + pagination/search/filter | COMMITTED | pending |
 | P4-2 | P4 | Seed script (`scripts/seed.js`) >= 1000 records | COMMITTED | pending |
 | P4-3 | P4 | Web & Mobile Doctor directory + availability UI | NOT_STARTED | — |
-| P5-1 | P5 | Appointments backend (booking lock, state machine, audit log) | NOT_STARTED | — |
+| P5-1 | P5 | Appointments backend (booking lock, state machine, audit log) | COMMITTED | pending |
 | P5-2 | P5 | Web & Mobile Appointment booking + management UI | NOT_STARTED | — |
 | P6-1 | P6 | Reports backend (pre-signed PUT, HEAD confirm, authorized GET) | NOT_STARTED | — |
 | P6-2 | P6 | Prescriptions backend (draft/publish, patient view) | NOT_STARTED | — |
