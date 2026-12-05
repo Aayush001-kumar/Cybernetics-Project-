@@ -1,20 +1,20 @@
 # CareLink — Continuity Handoff
 
-- **Current Phase**: P0 — Bootstrap & Continuity Setup (completing P0, moving to P1 Foundation)
-- **Last Completed**: Initialized git tracking on `origin/main`, verified Cognito `UserPoolTier: ESSENTIALS` + `EMAIL_OTP` CloudFormation properties, authored `.gitignore` and `.agents/` core docs
-- **Latest Commit**: Pending P0 initial commit
-- **Last Successful Push**: `2e8e0fa` (remote initial commit)
+- **Current Phase**: P1 — Foundation (`backend`, `frontend-web`, `frontend-mobile`)
+- **Last Completed**: P0 bootstrap (`.agents/`, `docs/learning/`, `README.md`, `.gitignore`)
+- **Latest Commit**: `c23dbec` (`chore: bootstrap .agents continuity, architecture, and learning docs`)
+- **Last Successful Push**: `2e8e0fa` (push failed 403: `rohit0091` lacks write permission on `Aayush001-kumar/Cybernetics-Project-.git`)
 - **Branch**: `main`
-- **Files Being Modified**: `.agents/*`, `docs/learning/*`, `README.md`
-- **Uncommitted Changes**: Initial `.agents/`, `docs/learning/`, `README.md`, `.gitignore`
-- **Tests Run & Results**: Not yet initialized (Jest setup is in P1)
+- **Files Being Modified**: `backend/`, `frontend-web/`, `frontend-mobile/`
+- **Uncommitted Changes**: None yet in P1
+- **Tests Run & Results**: Not yet initialized (initializing Jest in P1-1)
 - **Known Bugs / Issues**: None
-- **Blockers**: `aws` CLI and `sam` CLI not installed in PATH yet (needed before P2 deploy); git push credentials not yet verified
-- **EXACT Next Task**: Complete P0 (`decisions.md`, `architecture.md`, `task-board.md`, `docs/learning/`, `README.md`), commit & push P0, then start P1 Foundation (backend Jest/ESLint, `frontend-web`, `frontend-mobile`, `.env.example`, shared API response helpers).
+- **Blockers**:
+  - **Git Push 403**: Local credential manager is signed in as `rohit0091`, which gets 403 on `Aayush001-kumar/Cybernetics-Project-.git`. Fix: add `rohit0091` as collaborator on GitHub repo OR re-authenticate Git Credential Manager as `Aayush001-kumar` (`git credential-manager erase` / PAT).
+  - **AWS/SAM CLI**: Not installed in PATH yet (needed for P2 deploy).
+- **EXACT Next Task**: Initialize `backend/` (package.json, Jest + aws-sdk-client-mock, ESLint, `.env.example`, shared constants, errors, response, logger, DynamoDB client, and unit tests), then `frontend-web/` and `frontend-mobile/`.
 - **Commands to Continue**:
-  - `git status`
-  - `cd backend && npm test` (once P1 is initialized)
-- **External Setup Needed from User (before P2 Deploy)**:
-  1. Install AWS CLI & AWS SAM CLI and run `aws configure`
-  2. Authorize first SAM deploy (`AUTHORIZE DEPLOY`)
-  3. Razorpay Test Key ID + Secret, SES verified sender/recipient email (if in SES sandbox), Expo account for EAS APK build
+  - `cd backend && npm test`
+- **External Setup Needed from User**:
+  1. Fix GitHub push permission (`rohit0091` collaborator or `Aayush001-kumar` login)
+  2. Install AWS CLI + SAM CLI and run `aws configure` before P2 deploy
