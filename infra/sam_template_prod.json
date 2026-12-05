@@ -1,0 +1,320 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Transform": "AWS::Serverless-2016-10-31",
+  "Description": "CareLink - Serverless Doctor Appointment & Medical Report Management System",
+  "Parameters": {
+    "Environment": {
+      "Type": "String",
+      "Default": "prod",
+      "AllowedValues": ["dev", "prod"]
+    },
+    "AllowedOrigin": {
+      "Type": "String",
+      "Default": "http://localhost:3000"
+    },
+    "SesFromEmail": {
+      "Type": "String",
+      "Default": "noreply@example.com"
+    },
+    "RazorpayKeyId": {
+      "Type": "String",
+      "Default": "rzp_test_placeholder"
+    },
+    "RazorpayKeySecret": {
+      "Type": "String",
+      "NoEcho": true,
+      "Default": ""
+    },
+    "RazorpayWebhookSecret": {
+      "Type": "String",
+      "NoEcho": true,
+      "Default": ""
+    }
+  },
+  "Globals": {
+    "Function": {
+      "Runtime": "nodejs20.x",
+      "Architectures": ["x86_64"],
+      "Timeout": 15,
+      "MemorySize": 256,
+      "Environment": {
+        "Variables": {
+          "TABLE_NAME": { "Ref": "CareLinkTable" },
+          "REPORTS_BUCKET": { "Ref": "CareLinkReportsBucket" },
+          "COGNITO_USER_POOL_ID": { "Ref": "CareLinkUserPool" },
+          "COGNITO_CLIENT_ID": { "Ref": "CareLinkUserPoolClient" },
+          "SES_FROM_EMAIL": { "Ref": "SesFromEmail" },
+          "ALLOWED_ORIGIN": { "Ref": "AllowedOrigin" },
+          "WS_ENDPOINT": {
+            "Fn::Sub": "https://${CareLinkWebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
+          },
+          "RAZORPAY_KEY_ID": { "Ref": "RazorpayKeyId" },
+          "RAZORPAY_KEY_SECRET": { "Ref": "RazorpayKeySecret" },
+          "RAZORPAY_WEBHOOK_SECRET": { "Ref": "RazorpayWebhookSecret" },
+          "NODE_ENV": { "Ref": "Environment" }
+        }
+      }
+    }
+  },
+  "Resources": {
+    "CareLinkTable": {
+      "Type": "AWS::DynamoDB::Table",
+      "Properties": {
+        "TableName": { "Fn::Sub": "CareLinkTable-${Environment}" },
+        "BillingMode": "PAY_PER_REQUEST",
+        "PointInTimeRecoverySpecification": {
+          "PointInTimeRecoveryEnabled": true
+        },
+        "TimeToLiveSpecification": {
+          "AttributeName": "ttl",
+          "Enabled": true
+        },
+        "AttributeDefinitions": [
+          { "AttributeName": "PK", "AttributeType": "S" },
+          { "AttributeName": "SK", "AttributeType": "S" },
+          { "AttributeName": "GSI1PK", "AttributeType": "S" },
+          { "AttributeName": "GSI1SK", "AttributeType": "S" },
+          { "AttributeName": "GSI2PK", "AttributeType": "S" },
+          { "AttributeName": "GSI2SK", "AttributeType": "S" },
+          { "AttributeName": "GSI3PK", "AttributeType": "S" },
+          { "AttributeName": "GSI3SK", "AttributeType": "S" }
+        ],
+        "KeySchema": [
+          { "AttributeName": "PK", "KeyType": "HASH" },
+          { "AttributeName": "SK", "KeyType": "RANGE" }
+        ],
+        "GlobalSecondaryIndexes": [
+          {
+            "IndexName": "GSI1",
+            "KeySchema": [
+              { "AttributeName": "GSI1PK", "KeyType": "HASH" },
+              { "AttributeName": "GSI1SK", "KeyType": "RANGE" }
+            ],
+            "Projection": { "ProjectionType": "ALL" }
+          },
+          {
+            "IndexName": "GSI2",
+            "KeySchema": [
+              { "AttributeName": "GSI2PK", "KeyType": "HASH" },
+              { "AttributeName": "GSI2SK", "KeyType": "RANGE" }
+            ],
+            "Projection": { "ProjectionType": "ALL" }
+          },
+          {
+            "IndexName": "GSI3",
+            "KeySchema": [
+              { "AttributeName": "GSI3PK", "KeyType": "HASH" },
+              { "AttributeName": "GSI3SK", "KeyType": "RANGE" }
+            ],
+            "Projection": { "ProjectionType": "ALL" }
+          }
+        ]
+      }
+    },
+    "CareLinkReportsBucket": {
+      "Type": "AWS::S3::Bucket",
+      "Properties": {
+        "BucketName": {
+          "Fn::Sub": "carelink-reports-${Environment}-${AWS::AccountId}-${AWS::Region}"
+        },
+        "PublicAccessBlockConfiguration": {
+          "BlockPublicAcls": true,
+          "BlockPublicPolicy": true,
+          "IgnorePublicAcls": true,
+          "RestrictPublicBuckets": true
+        },
+        "BucketEncryption": {
+          "ServerSideEncryptionConfiguration": [
+            {
+              "ServerSideEncryptionByDefault": {
+                "SSEAlgorithm": "AES256"
+              }
+            }
+          ]
+        },
+        "CorsConfiguration": {
+          "CorsRules": [
+            {
+              "AllowedHeaders": ["*"],
+              "AllowedMethods": ["PUT", "GET", "HEAD"],
+              "AllowedOrigins": [{ "Ref": "AllowedOrigin" }],
+              "ExposedHeaders": ["ETag"],
+              "MaxAge": 300
+            }
+          ]
+        }
+      }
+    },
+    "CareLinkUserPool": {
+      "Type": "AWS::Cognito::UserPool",
+      "Properties": {
+        "UserPoolName": { "Fn::Sub": "CareLinkUsers-${Environment}" },
+        "UserPoolTier": "ESSENTIALS",
+        "UsernameAttributes": ["email"],
+        "AutoVerifiedAttributes": ["email"],
+        "Policies": {
+          "PasswordPolicy": {
+            "MinimumLength": 8,
+            "RequireLowercase": true,
+            "RequireUppercase": true,
+            "RequireNumbers": true,
+            "RequireSymbols": false
+          },
+          "SignInPolicy": {
+            "AllowedFirstAuthFactors": ["EMAIL_OTP", "PASSWORD"]
+          }
+        },
+        "Schema": [
+          {
+            "Name": "email",
+            "AttributeDataType": "String",
+            "Required": true,
+            "Mutable": true
+          },
+          {
+            "Name": "name",
+            "AttributeDataType": "String",
+            "Required": false,
+            "Mutable": true
+          }
+        ]
+      }
+    },
+    "CareLinkUserPoolClient": {
+      "Type": "AWS::Cognito::UserPoolClient",
+      "Properties": {
+        "ClientName": { "Fn::Sub": "carelink-client-${Environment}" },
+        "UserPoolId": { "Ref": "CareLinkUserPool" },
+        "GenerateSecret": false,
+        "ExplicitAuthFlows": [
+          "ALLOW_USER_AUTH",
+          "ALLOW_REFRESH_TOKEN_AUTH",
+          "ALLOW_USER_SRP_AUTH"
+        ],
+        "PreventUserExistenceErrors": "ENABLED"
+      }
+    },
+    "PatientGroup": {
+      "Type": "AWS::Cognito::UserPoolGroup",
+      "Properties": {
+        "GroupName": "patient",
+        "Description": "Patients booking appointments and viewing reports",
+        "UserPoolId": { "Ref": "CareLinkUserPool" },
+        "Precedence": 10
+      }
+    },
+    "DoctorGroup": {
+      "Type": "AWS::Cognito::UserPoolGroup",
+      "Properties": {
+        "GroupName": "doctor",
+        "Description": "Verified doctors managing schedules and prescriptions",
+        "UserPoolId": { "Ref": "CareLinkUserPool" },
+        "Precedence": 5
+      }
+    },
+    "AdminGroup": {
+      "Type": "AWS::Cognito::UserPoolGroup",
+      "Properties": {
+        "GroupName": "admin",
+        "Description": "System administrators",
+        "UserPoolId": { "Ref": "CareLinkUserPool" },
+        "Precedence": 1
+      }
+    },
+    "CareLinkRestApi": {
+      "Type": "AWS::Serverless::Api",
+      "Properties": {
+        "Name": { "Fn::Sub": "CareLinkRestApi-${Environment}" },
+        "StageName": { "Ref": "Environment" },
+        "Cors": {
+          "AllowMethods": "'GET,POST,PUT,PATCH,DELETE,OPTIONS'",
+          "AllowHeaders": "'Content-Type,Authorization,X-Idempotency-Key'",
+          "AllowOrigin": { "Fn::Sub": "'${AllowedOrigin}'" }
+        },
+        "MethodSettings": [
+          {
+            "ResourcePath": "/*",
+            "HttpMethod": "*",
+            "ThrottlingRateLimit": 50,
+            "ThrottlingBurstLimit": 100
+          }
+        ]
+      }
+    },
+    "CareLinkWebSocketApi": {
+      "Type": "AWS::ApiGatewayV2::Api",
+      "Properties": {
+        "Name": { "Fn::Sub": "CareLinkWsApi-${Environment}" },
+        "ProtocolType": "WEBSOCKET",
+        "RouteSelectionExpression": "$request.body.action"
+      }
+    },
+    "CareLinkWebSocketStage": {
+      "Type": "AWS::ApiGatewayV2::Stage",
+      "Properties": {
+        "ApiId": { "Ref": "CareLinkWebSocketApi" },
+        "StageName": { "Ref": "Environment" },
+        "AutoDeploy": true
+      }
+    },
+    "HealthFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Metadata": {
+        "BuildMethod": "esbuild",
+        "BuildProperties": {
+          "Minify": true,
+          "Target": "es2022",
+          "Sourcemap": false,
+          "EntryPoints": ["src/handlers/health.js"]
+        }
+      },
+      "Properties": {
+        "CodeUri": "../backend/",
+        "Handler": "health.handler",
+        "Events": {
+          "HealthGet": {
+            "Type": "Api",
+            "Properties": {
+              "RestApiId": { "Ref": "CareLinkRestApi" },
+              "Path": "/health",
+              "Method": "get"
+            }
+          }
+        }
+      }
+    },
+    "HealthLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "Properties": {
+        "LogGroupName": { "Fn::Sub": "/aws/lambda/${HealthFunction}" },
+        "RetentionInDays": 14
+      }
+    }
+  },
+  "Outputs": {
+    "RestApiUrl": {
+      "Description": "Base HTTPS URL for REST API",
+      "Value": {
+        "Fn::Sub": "https://${CareLinkRestApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
+      }
+    },
+    "WebSocketUrl": {
+      "Description": "WebSocket WSS URL for real-time updates",
+      "Value": {
+        "Fn::Sub": "wss://${CareLinkWebSocketApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}"
+      }
+    },
+    "DynamoDBTableName": {
+      "Value": { "Ref": "CareLinkTable" }
+    },
+    "ReportsBucketName": {
+      "Value": { "Ref": "CareLinkReportsBucket" }
+    },
+    "CognitoUserPoolId": {
+      "Value": { "Ref": "CareLinkUserPool" }
+    },
+    "CognitoClientId": {
+      "Value": { "Ref": "CareLinkUserPoolClient" }
+    }
+  }
+}
