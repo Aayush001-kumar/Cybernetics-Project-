@@ -11,14 +11,14 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Aayush001-kumar/Cybernetics-Project-.git"
+    "url": "git+https://github.com/rohit0091/CareLink.git"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/Aayush001-kumar/Cybernetics-Project-/issues"
+    "url": "https://github.com/rohit0091/CareLink/issues"
   },
-  "homepage": "https://github.com/Aayush001-kumar/Cybernetics-Project-#readme"
+  "homepage": "https://github.com/rohit0091/CareLink#readme"
 }
