@@ -10,7 +10,11 @@
     },
     "AllowedOrigin": {
       "Type": "String",
-      "Default": "http://localhost:3000"
+      "Default": "https://carelink.amplify.app,http://localhost:3000"
+    },
+    "PrimaryAllowedOrigin": {
+      "Type": "String",
+      "Default": "https://carelink.amplify.app"
     },
     "SesFromEmail": {
       "Type": "String",
@@ -137,7 +141,10 @@
             {
               "AllowedHeaders": ["*"],
               "AllowedMethods": ["PUT", "GET", "HEAD"],
-              "AllowedOrigins": [{ "Ref": "AllowedOrigin" }],
+              "AllowedOrigins": [
+                "https://carelink.amplify.app",
+                "http://localhost:3000"
+              ],
               "ExposedHeaders": ["ETag"],
               "MaxAge": 300
             }
@@ -216,7 +223,7 @@
         "Cors": {
           "AllowMethods": "'GET,POST,PUT,PATCH,DELETE,OPTIONS'",
           "AllowHeaders": "'Content-Type,Authorization,X-Idempotency-Key'",
-          "AllowOrigin": { "Fn::Sub": "'${AllowedOrigin}'" }
+          "AllowOrigin": { "Fn::Sub": "'${PrimaryAllowedOrigin}'" }
         },
         "MethodSettings": [
           {
