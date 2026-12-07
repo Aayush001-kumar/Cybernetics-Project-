@@ -34,8 +34,19 @@ describe('response utils', () => {
   });
 
   test('resolveAllowedOrigin matches configured origin list', () => {
-    process.env.ALLOWED_ORIGIN = 'https://app.carelink.dev,http://localhost:3000';
-    expect(resolveAllowedOrigin('https://app.carelink.dev')).toBe('https://app.carelink.dev');
-    expect(resolveAllowedOrigin('https://evil.com')).toBe('https://app.carelink.dev');
+    process.env.ALLOWED_ORIGIN = 'https://carelink.amplify.app,http://localhost:3000';
+    expect(resolveAllowedOrigin('https://carelink.amplify.app')).toBe('https://carelink.amplify.app');
+    expect(resolveAllowedOrigin('http://localhost:3000')).toBe('http://localhost:3000');
+    expect(resolveAllowedOrigin('https://evil.com')).toBe('https://carelink.amplify.app');
+  });
+
+  test('fail includes matching CORS headers on 401/403/429/500 responses', () => {
+    process.env.ALLOWED_ORIGIN = 'https://carelink.amplify.app,http://localhost:3000';
+    const errRes = fail(new ForbiddenError(), 'https://carelink.amplify.app');
+    expect(errRes.statusCode).toBe(403);
+    expect(errRes.headers['Access-Control-Allow-Origin']).toBe('https://carelink.amplify.app');
+    const err500 = fail(new Error('boom'), 'http://localhost:3000');
+    expect(err500.statusCode).toBe(500);
+    expect(err500.headers['Access-Control-Allow-Origin']).toBe('http://localhost:3000');
   });
 });
